@@ -1,5 +1,6 @@
 using System.Numerics;
 using Firewall.Rules;
+using Firewall.Rules.Data;
 using Firewall.Rules.Tactical;
 using Firewall.Web.Assets;
 using Yaeger.ECS;
@@ -36,6 +37,12 @@ public sealed class MapTilemaps : IDisposable
         _decals = new Tilemap(tileset, map.Width, map.Height);
         _props = new Tilemap(tileset, map.Width, map.Height);
         _details = new Tilemap(tileset, map.Width, map.Height);
+        if (map.Biome == Biome.None)
+        {
+            // Halden Spire (#34): the grey walls take a cold blue cast.
+            var spire = SpireTint;
+            ground.Tint = _decals.Tint = _props.Tint = _details.Tint = spire;
+        }
         _entities =
         [
             Add(ground, RenderLayers.Ground),
@@ -79,6 +86,9 @@ public sealed class MapTilemaps : IDisposable
         foreach (var e in _entities)
             _world.DestroyEntity(e);
     }
+
+    /// <summary>The cold grey-blue wash over biome-less maps (the Spire).</summary>
+    public static readonly Color SpireTint = new(150, 175, 215);
 
     private Entity Add(Tilemap tilemap, int layer)
     {

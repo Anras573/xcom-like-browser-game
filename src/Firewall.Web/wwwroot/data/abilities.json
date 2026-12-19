@@ -30,6 +30,15 @@
     "icon": "icon.return"
   },
   {
+    "id": "uplink",
+    "name": "Start Uplink",
+    "description": "Start the killcode upload. Stay next to the terminal or the countdown pauses.",
+    "apCost": 1,
+    "endsTurn": false,
+    "targeting": "Self",
+    "icon": "icon.power"
+  },
+  {
     "id": "hunker_down",
     "name": "Hunker Down",
     "description": "Double cover defense until your next turn. Needs cover.",

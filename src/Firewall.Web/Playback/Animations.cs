@@ -731,6 +731,24 @@ public sealed class SceneEventAnimation(GameEvent e) : TimedAnimation
     protected override void Begin() => Ctx.SceneEvent(e);
 }
 
+/// <summary>
+/// A scripted line (#34): hands the line to the scene's dialogue box, then holds the playback until
+/// the player has dismissed every queued line, so what follows (the next event, the mission result)
+/// waits for the story.
+/// </summary>
+public sealed class DialogueAnimation(DialogueRequested line) : IEventAnimation
+{
+    private EventPlayerContext _ctx = null!;
+
+    public void Start(ViewModel vm, EventPlayerContext ctx)
+    {
+        _ctx = ctx;
+        ctx.SceneEvent(line);
+    }
+
+    public bool Update(float dt) => !_ctx.IsDialogueOpen();
+}
+
 /// <summary>Maps each <see cref="GameEvent"/> to its animation; events with nothing to show map to null.</summary>
 public static class AnimationFactory
 {
@@ -784,7 +802,18 @@ public static class AnimationFactory
                     ctx.SceneEvent(v);
                 }
             ),
-            MoveBlocked or MissionEnded or AllSoldiersExhausted => new SceneEventAnimation(e),
+            DialogueRequested d => new DialogueAnimation(d),
+            MoveBlocked
+            or MissionEnded
+            or AllSoldiersExhausted
+            or MissionStarted
+            or TileHighlighted
+            or CameraFocusRequested
+            or RestrictionsChanged
+            or ObjectiveUpdated
+            or UplinkStarted
+            or UplinkProgress
+            or RelayCoreRecovered => new SceneEventAnimation(e),
             _ => null,
         };
 }

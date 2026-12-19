@@ -41,6 +41,12 @@ public sealed class Pod(PodId id, string name, GridPos spawn)
 
     public bool Active { get; set; }
 
+    /// <summary>The id the story script gave the pod; null for the pods of the encounter table.</summary>
+    public string? ScriptId { get; set; }
+
+    /// <summary>A dormant pod wanders around its spawn between turns; scripted pods stand still unless told to.</summary>
+    public bool Patrols { get; set; } = true;
+
     /// <summary>Where the leader is heading while the pod patrols; re-rolled on arrival.</summary>
     public GridPos PatrolTarget { get; set; } = spawn;
 }

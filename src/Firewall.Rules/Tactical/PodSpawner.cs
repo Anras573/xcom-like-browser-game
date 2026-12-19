@@ -60,6 +60,41 @@ public static class PodSpawner
     }
 
     /// <summary>
+    /// Places one scripted pod (a story mission, #34): the first member on <paramref name="at"/> (or
+    /// the nearest free tile) and the rest on the nearest free tiles. It starts dormant and stays put.
+    /// </summary>
+    public static Pod SpawnAt(
+        TacticalState state,
+        GameData data,
+        PodSpec spec,
+        GridPos at,
+        string scriptId
+    )
+    {
+        var podId = state.AddPod(spec.Name, at);
+        var pod = state.Pods[^1];
+        pod.ScriptId = scriptId;
+        pod.Patrols = false;
+        var free = state.NearestFreeTiles(at).Take(spec.EnemyIds.Count).ToList();
+        if (free.Count < spec.EnemyIds.Count)
+            throw new InvalidOperationException($"No room for pod '{spec.Name}'.");
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var m = 0; m < spec.EnemyIds.Count; m++)
+        {
+            var def = data.Enemies[spec.EnemyIds[m]];
+            counts[def.Id] = counts.GetValueOrDefault(def.Id) + 1;
+            var letter = (char)('A' + state.Units.Count(u => u.DefId == def.Id) % 26);
+            var unit = CreateUnit(state, def, $"{def.Name} {letter}");
+            unit.Position = free[m];
+            unit.IsActive = false;
+            unit.Pod = podId;
+            state.AddUnit(unit);
+            pod.Members.Add(unit.Id);
+        }
+        return pod;
+    }
+
+    /// <summary>
     /// Puts an object enemy (the Relay Node) on every objective (<c>O</c>) tile of the map. Objects
     /// are not in a pod and are active from the start.
     /// </summary>

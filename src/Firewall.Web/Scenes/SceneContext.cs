@@ -12,6 +12,9 @@ namespace Firewall.Web.Scenes;
 /// <summary>A map file's id and its raw JSON.</summary>
 public readonly record struct MapSource(string Id, string Json);
 
+/// <summary>A story script, parsed at boot (#34), by its id (the file name without extension).</summary>
+public readonly record struct StorySource(string Id, StoryScript Script);
+
 /// <summary>Audio service stub; wired to <c>IAudioOutput</c> later.</summary>
 public sealed class AudioService
 {
@@ -72,6 +75,9 @@ public sealed class SceneContext(
 
     /// <summary>The shipped map files, as loaded by the boot scene; parse with <c>Data.LoadMap</c>.</summary>
     public IReadOnlyList<MapSource> MapSources { get; set; } = [];
+
+    /// <summary>The story missions (Quiet Night, Relay Hunt, Hard Shutdown), validated at boot.</summary>
+    public IReadOnlyList<StorySource> StorySources { get; set; } = [];
 
     /// <summary>The authored blocks the procedural map generator assembles maps from.</summary>
     public BlockLibrary Blocks { get; set; } = BlockLibrary.Empty;

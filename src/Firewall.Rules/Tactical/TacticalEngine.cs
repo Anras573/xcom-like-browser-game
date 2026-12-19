@@ -14,6 +14,9 @@ public sealed partial class TacticalEngine
     private readonly GameData _data;
     private readonly IAiController _ai;
     private readonly AbilityRegistry _abilities;
+    private readonly ScriptRunner? _script;
+    private List<GameEvent>? _scriptSink;
+    private int _scriptCursor;
 
     public TacticalEngine(
         TacticalState state,
@@ -37,6 +40,8 @@ public sealed partial class TacticalEngine
                 : new ShootAbility();
         StepHooks.Add(new ReactionFireHook(data, shoot));
         StepHooks.Add(new PodActivationHook(this));
+        if (state.Story is { } story)
+            _script = new ScriptRunner(this, story, data);
         State.RefreshVision();
     }
 
@@ -79,6 +84,7 @@ public sealed partial class TacticalEngine
         var engine = new TacticalEngine(createState(seed), data, ai, abilities, objective);
         if (hooks is not null)
             engine.StepHooks.AddRange(hooks);
+        engine.StartMission();
         foreach (var cmd in commands)
             engine.Execute(cmd);
         return engine;
@@ -121,6 +127,48 @@ public sealed partial class TacticalEngine
     }
 
     public IReadOnlyList<GameEvent> EndPlayerPhase() => Execute(new EndTurnCommand());
+
+    /// <summary>
+    /// Starts a story mission: the events of its <c>missionStart</c> triggers (the opening dialogue).
+    /// Presentation plays them before the first command; it does nothing in any other mission and
+    /// on a second call.
+    /// </summary>
+    public IReadOnlyList<GameEvent> StartMission()
+    {
+        var events = new List<GameEvent>();
+        if (_script is null || State.Story is not { Started: false } story)
+            return events;
+        story.Started = true;
+        events.Add(new MissionStarted());
+        CheckMissionEnd(events);
+        return events;
+    }
+
+    // Lets the story script react to everything in the sink that it has not seen yet.
+    private void RunScript(List<GameEvent> sink)
+    {
+        if (_script is null)
+            return;
+        if (!ReferenceEquals(_scriptSink, sink))
+        {
+            _scriptSink = sink;
+            _scriptCursor = 0;
+        }
+        _script.Process(sink, ref _scriptCursor);
+    }
+
+    internal void ActivatePodFromScript(PodId id, List<GameEvent> events)
+    {
+        var pod = PodById(id);
+        if (!pod.Active)
+            ActivatePod(pod, events);
+    }
+
+    internal void EndMissionFromScript(MissionOutcome outcome, List<GameEvent> events)
+    {
+        if (State.Result is null)
+            EndMission(outcome, events);
+    }
 
     /// <summary>
     /// The odds of <paramref name="attacker"/> using <paramref name="abilityId"/> on
@@ -294,6 +342,8 @@ public sealed partial class TacticalEngine
             return ValidationResult.Fail("The unit is already there.");
         if (!State.Map.InBounds(cmd.Dest) || !State.Map.IsWalkable(cmd.Dest))
             return ValidationResult.Fail("That tile cannot be walked on.");
+        if (State.Story?.MoveRestriction is { } only && !only.Contains(cmd.Dest))
+            return ValidationResult.Fail("Move to the highlighted tile first.");
         var blocks = BlocksRoute(unit);
         if (State.UnitAt(cmd.Dest) is { } there && blocks(there))
             return ValidationResult.Fail("That tile is occupied.");
@@ -313,6 +363,8 @@ public sealed partial class TacticalEngine
             return actor;
         if (!unit.Abilities.Contains(cmd.AbilityId))
             return ValidationResult.Fail($"{unit.DisplayName} does not have that ability.");
+        if (State.Story?.LockedAbilities.Contains(cmd.AbilityId) == true)
+            return ValidationResult.Fail("Not available yet.");
         if (!_data.Abilities.TryGet(cmd.AbilityId, out var def))
             return ValidationResult.Fail($"Unknown ability '{cmd.AbilityId}'.");
         if (def.Targeting == TargetingType.Passive)
@@ -639,12 +691,19 @@ public sealed partial class TacticalEngine
                 events.Add(new UnitBleedingOut(unit.Id, unit.Statuses.BleedingOutTurnsLeft));
                 continue;
             }
+            if (unit.CannotDie)
+            {
+                unit.Statuses.Set(StatusFlags.Stabilized);
+                events.Add(new UnitStabilized(unit.Id));
+                continue;
+            }
             unit.IsAlive = false;
             events.Add(new UnitKilled(unit.Id));
         }
         foreach (var cloud in State.TickSmoke())
             events.Add(new SmokeExpired(cloud.Tiles));
         RunRelays(events);
+        _script?.TickUplink(events);
         CheckMissionEnd(events);
         if (State.Result is not null)
             return;
@@ -718,6 +777,10 @@ public sealed partial class TacticalEngine
     /// </summary>
     private void CheckMissionEnd(List<GameEvent> events)
     {
+        if (State.Result is not null)
+            return;
+        // The script reacts first: its farewell comes before the result.
+        RunScript(events);
         if (State.Result is not null)
             return;
         MissionOutcome? outcome = Objective.Evaluate(State) switch

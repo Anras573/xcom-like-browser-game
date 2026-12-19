@@ -38,9 +38,15 @@ public sealed record MissionSpec
     /// <summary>When set, the handcrafted map replaces the generator.</summary>
     public string? StoryMapId { get; init; }
 
+    /// <summary>
+    /// The scripted story mission (<c>data/story/&lt;id&gt;.json</c>: <c>quiet_night</c>,
+    /// <c>relay_hunt</c> or <c>hard_shutdown</c>); it brings its own map, pods and goal.
+    /// </summary>
+    public string? StoryId { get; init; }
+
     /// <summary>Reward lines for the briefing, display only.</summary>
     public IReadOnlyList<string> Rewards { get; init; } = [];
 
     /// <summary>The id of the mission type in <c>missions.json</c>.</summary>
-    public string MissionId => Type.ToString().ToLowerInvariant();
+    public string MissionId => StoryId ?? Type.ToString().ToLowerInvariant();
 }

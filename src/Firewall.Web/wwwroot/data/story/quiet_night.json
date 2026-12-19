@@ -1,0 +1,143 @@
+{
+  "id": "quiet_night",
+  "map": "story/quiet-night",
+  "goal": "rescue",
+  "protectSquad": true,
+  "parameters": { "required": 3 },
+  "squadOverride": [
+    { "name": "Sofia Marek", "appearance": "soldier1", "item": "medkit" },
+    { "name": "Jun Park", "appearance": "manBlue" },
+    { "name": "Amara Obi", "appearance": "survivor1" },
+    { "name": "Dev Rao", "appearance": "manBrown" }
+  ],
+  "civilians": [[9, 21], [13, 20], [22, 16]],
+  "pods": [
+    { "id": "pod1", "at": [12, 15], "members": ["husk", "husk", "husk"] },
+    { "id": "pod2", "at": [2, 19], "members": ["husk", "husk"] },
+    { "id": "pod3", "at": [19, 19], "members": ["warden"] }
+  ],
+  "objectives": [
+    { "id": "cover1", "text": "Move to the highlighted tile: half cover." },
+    { "id": "cover2", "text": "Move to the highlighted tile: full cover." },
+    { "id": "husks", "text": "Kill the Husks. Shoot from cover." },
+    { "id": "advance", "text": "Advance to the platform in the north." },
+    { "id": "ow_gate", "text": "" },
+    { "id": "overwatch", "text": "Set Overwatch (key 2), then end the turn." },
+    { "id": "hall", "text": "Clear the ticket hall in the east." },
+    { "id": "flank", "text": "Flank the Warden: move to the marked tile and shoot." },
+    { "id": "rescue", "text": "Lead 3 civilians to the evac zone." }
+  ],
+  "triggers": [
+    {
+      "on": { "missionStart": {} },
+      "once": true,
+      "do": [
+        { "dialogue": ["kaur", "Commander, the tram station is overrun. Get those civilians out."] },
+        { "dialogue": ["kaur", "Select a soldier and click a tile to move. Blue tiles cost one action, yellow tiles cost both: that is a dash."] },
+        { "dialogue": ["kaur", "Take cover first. A bench is half cover: it cuts the chance to be hit. Move to the marked tile behind it."] },
+        { "lockAbilities": ["overwatch", "hunker_down"] },
+        { "setObjective": { "id": "cover1", "text": "Move to the highlighted tile: half cover." } },
+        { "highlightTile": [4, 3] },
+        { "restrictMoveTo": [[4, 3]] },
+        { "focusCamera": [4, 3] }
+      ]
+    },
+    {
+      "on": { "unitEntersArea": { "faction": "firewall", "rect": [4, 3, 1, 1] } },
+      "once": true,
+      "do": [
+        { "completeObjective": "cover1" },
+        { "dialogue": ["kaur", "Good. The shield icon shows how well a tile protects you: half shield, half cover. Full shield means full cover."] },
+        { "dialogue": ["kaur", "Walls and crates make full cover. Move behind the crates ahead."] },
+        { "setObjective": { "id": "cover2", "text": "Move to the highlighted tile: full cover." } },
+        { "highlightTile": [9, 7] },
+        { "restrictMoveTo": [[9, 7]] }
+      ]
+    },
+    {
+      "on": { "unitEntersArea": { "faction": "firewall", "rect": [9, 7, 1, 1] } },
+      "once": true,
+      "do": [
+        { "completeObjective": "cover2" },
+        { "dialogue": ["okafor", "Movement on the platform! Husks, three of them, and they are coming straight for you!"] },
+        { "activatePod": "pod1" },
+        { "setObjective": { "id": "husks", "text": "Kill the Husks. Shoot from cover." } },
+        { "dialogue": ["kaur", "Pick a soldier, press 1 and click a Husk. The percentage is your chance to hit. Fire from cover, they cannot flank what they cannot reach."] }
+      ]
+    },
+    {
+      "on": { "podCleared": "pod1" },
+      "once": true,
+      "do": [
+        { "completeObjective": "husks" },
+        { "unlockAbilities": [] },
+        { "dialogue": ["okafor", "Ha! Scrap them. The platform is clear. Keep moving north, to the doors."] },
+        { "setObjective": { "id": "advance", "text": "Advance to the platform in the north." } }
+      ]
+    },
+    {
+      "on": { "unitEntersArea": { "faction": "firewall", "rect": [2, 15, 7, 2] } },
+      "once": true,
+      "requires": "husks",
+      "do": [
+        { "completeObjective": "advance" },
+        { "dialogue": ["kaur", "Wait. There is a corridor behind that door, and something is moving in it."] },
+        { "dialogue": ["kaur", "Overwatch (key 2) is how you hold a corner. The soldier shoots the first enemy that moves in sight during the enemy turn."] },
+        { "dialogue": ["kaur", "Set Overwatch on your soldiers facing the door, then end your turn."] },
+        { "setObjective": { "id": "overwatch", "text": "Set Overwatch (key 2), then end the turn." } },
+        { "completeObjective": "ow_gate" }
+      ]
+    },
+    {
+      "on": { "phaseStart": "enemy" },
+      "once": true,
+      "requires": "ow_gate",
+      "do": [
+        { "dialogue": ["voss", "Husks in the corridor. They will come around the corner."] },
+        { "activatePod": "pod2" }
+      ]
+    },
+    {
+      "on": { "podCleared": "pod2" },
+      "once": true,
+      "do": [
+        { "completeObjective": "overwatch" },
+        { "dialogue": ["kaur", "Reaction fire never misses a good position. Now the ticket hall: carefully."] },
+        { "setObjective": { "id": "hall", "text": "Clear the ticket hall in the east." } }
+      ]
+    },
+    {
+      "on": { "unitEntersArea": { "faction": "firewall", "rect": [14, 15, 7, 2] } },
+      "once": true,
+      "requires": "overwatch",
+      "do": [
+        { "completeObjective": "hall" },
+        { "activatePod": "pod3" },
+        { "dialogue": ["okafor", "A Warden! Behind the crates, and it has a good angle on you."] },
+        { "dialogue": ["kaur", "Do not shoot it head-on. Flank it: move to the marked tile and its cover no longer helps, and you hit harder."] },
+        { "setObjective": { "id": "flank", "text": "Flank the Warden: move to the marked tile and shoot." } },
+        { "highlightTile": [21, 19] }
+      ]
+    },
+    {
+      "on": { "unitKilled": { "defId": "warden" } },
+      "once": true,
+      "do": [
+        { "completeObjective": "flank" },
+        { "dialogue": ["okafor", "That's a service unit. Was. Bring me what's left of it."] },
+        { "dialogue": ["kaur", "Find the civilians and walk up to them: they will follow you. Three of them need to reach the evac zone."] },
+        { "setObjective": { "id": "rescue", "text": "Lead 3 civilians to the evac zone." } },
+        { "clearRestrictions": {} }
+      ]
+    },
+    {
+      "on": { "objectiveCompleted": "rescue" },
+      "once": true,
+      "do": [
+        { "dialogue": ["kaur", "That is all of them. Well done, Commander."] },
+        { "dialogue": ["okafor", "Get them home. We have a depot, a few spare beds and a lot of work to do."] },
+        { "dialogue": ["voss", "Task Force FIREWALL is now funded. Do not make me regret it."] }
+      ]
+    }
+  ]
+}

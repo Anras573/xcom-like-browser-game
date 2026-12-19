@@ -3,6 +3,7 @@ using Firewall.Rules;
 using Firewall.Rules.Data;
 using Firewall.Rules.Rng;
 using Firewall.Rules.Tactical;
+using Firewall.Web.Dialogue;
 using Firewall.Web.Input;
 using Firewall.Web.Playback;
 using Firewall.Web.Rendering;
@@ -81,6 +82,8 @@ public sealed class SkirmishScene(MissionSpec spec, IReadOnlyList<SoldierSpec>? 
     private bool _confirmEnd;
     private bool _autoSelect;
     private float _resultTimer = -1f;
+    private readonly DialogueBox _dialogue = new();
+    private readonly HashSet<GridPos> _highlights = [];
 
     private const float ResultDelaySeconds = 2f;
 
@@ -102,7 +105,7 @@ public sealed class SkirmishScene(MissionSpec spec, IReadOnlyList<SoldierSpec>? 
             squad,
             Ctx.Data,
             new Pcg32Random(seed),
-            new MissionMaps(Ctx.Blocks, LoadMap)
+            new MissionMaps(Ctx.Blocks, LoadMap, LoadStory)
         );
         var map = _state.Map;
         _engine = new TacticalEngine(
@@ -139,10 +142,14 @@ public sealed class SkirmishScene(MissionSpec spec, IReadOnlyList<SoldierSpec>? 
                 Camera = _director,
                 IsTileVisible = tile => !_fogEnabled || _state.PlayerVision.IsVisible(tile),
                 SceneEvent = OnSceneEvent,
+                IsDialogueOpen = () => _dialogue.IsOpen,
             },
             AnimationFactory.Create
         );
         Select(Soldiers().First(), instant: true);
+        // A story mission opens with its scripted lines (#34).
+        if (_engine.StartMission() is { Count: > 0 } opening)
+            Play(opening);
     }
 
     protected override void OnExit() => _tilemaps?.Dispose();
@@ -154,6 +161,10 @@ public sealed class SkirmishScene(MissionSpec spec, IReadOnlyList<SoldierSpec>? 
             throw new InvalidOperationException($"Map '{id}' was not loaded.");
         return Ctx.Data.LoadMap(source.Json);
     }
+
+    private StoryScript LoadStory(string id) =>
+        Ctx.StorySources.FirstOrDefault(s => s.Id == id).Script
+        ?? throw new InvalidOperationException($"Story '{id}' was not loaded.");
 
     // The soldiers who can still be selected: on the map and not down.
     private List<TacticalUnit> Soldiers() =>
@@ -191,6 +202,15 @@ public sealed class SkirmishScene(MissionSpec spec, IReadOnlyList<SoldierSpec>? 
     {
         _time += dt;
         UpdatePlayback(dt);
+        _dialogue.Update(dt);
+        if (_dialogue.IsOpen)
+        {
+            // A scripted line takes all input: click, Space or Enter types out the rest, then dismisses it.
+            if (Ctx.Clicks.ConsumeClick() || Ctx.Bindings.WasPressed(GameAction.Confirm))
+                _dialogue.Advance();
+            SyncViews();
+            return;
+        }
         if (_resultTimer >= 0f && (_resultTimer -= dt) < 0f && _state.Result is { } result)
         {
             Ctx.Scenes.Replace(new MissionResultScene(result));
@@ -663,6 +683,45 @@ public sealed class SkirmishScene(MissionSpec spec, IReadOnlyList<SoldierSpec>? 
                     $"{_state.Unit(joined.Civilian).DisplayName} will follow your orders."
                 );
                 break;
+            case DialogueRequested line:
+                _dialogue.Enqueue(line.Speaker, line.Text);
+                break;
+            case TileHighlighted mark:
+                if (mark.On)
+                    _highlights.Add(mark.Pos);
+                else
+                    _highlights.Remove(mark.Pos);
+                break;
+            case CameraFocusRequested focus:
+                _controller.FocusOn(
+                    HudModel.FocusPoint(
+                        TacticalCamera.TileCenter(focus.Pos.X, focus.Pos.Y),
+                        _camera.TilesVisibleVertically
+                    ),
+                    0.6f
+                );
+                break;
+            case ObjectiveUpdated { Done: false, Text.Length: > 0 } objective:
+                Ctx.Ui.Toast($"Objective: {objective.Text}", 4f);
+                break;
+            case ObjectiveUpdated { Done: true, Text.Length: > 0 } done:
+                Ctx.Ui.Toast($"Objective complete: {done.Text}", 3f);
+                break;
+            case UplinkStarted started:
+                Ctx.Ui.Toast(
+                    $"Uplink started: {started.Turns} turns. Keep a soldier beside the terminal.",
+                    5f
+                );
+                break;
+            case UplinkProgress { Paused: true }:
+                Ctx.Ui.Toast("Uplink paused: nobody is beside the terminal.", 4f);
+                break;
+            case UplinkProgress progress:
+                Ctx.Ui.Toast($"Uplink: {progress.TurnsLeft} turns left.");
+                break;
+            case RelayCoreRecovered:
+                Ctx.Ui.Toast("Relay Core recovered. Get to the evac zone.", 4f);
+                break;
             case MissionEnded:
                 _resultTimer = ResultDelaySeconds;
                 break;
@@ -717,6 +776,7 @@ public sealed class SkirmishScene(MissionSpec spec, IReadOnlyList<SoldierSpec>? 
     protected override void DrawWorld(WorldOverlay overlay)
     {
         DrawEvacZone(overlay);
+        DrawHighlights(overlay);
         DrawSmoke(overlay);
         if (_tileTargeting is { } tileMode)
         {
@@ -733,6 +793,23 @@ public sealed class SkirmishScene(MissionSpec spec, IReadOnlyList<SoldierSpec>? 
         range.Draw(overlay);
         if (_hover is null && range.PreviewTo(_hoverTile) is { } preview)
             MoveRangeOverlay.DrawPreview(overlay, preview.Path, preview.Ap);
+    }
+
+    // Tiles the script points at (the tutorial's "go here"): a pulsing yellow frame.
+    private void DrawHighlights(WorldOverlay overlay)
+    {
+        var pulse = 0.5f + 0.5f * MathF.Sin(_time * 2f * MathF.PI / 0.9f);
+        foreach (var tile in _highlights)
+        {
+            overlay.FillTile(tile.X, tile.Y, new Vector4(1f, 0.85f, 0.2f, 0.18f + 0.22f * pulse));
+            var center = TacticalCamera.TileCenter(tile.X, tile.Y);
+            var size = 0.7f + 0.1f * pulse;
+            overlay.FillRect(
+                center - new Vector2(size / 2f),
+                new Vector2(size),
+                new Vector4(1f, 0.85f, 0.2f, 0.12f)
+            );
+        }
     }
 
     // Evac tiles: a green wash, and a pulsing flare in the middle of each.
@@ -875,6 +952,7 @@ public sealed class SkirmishScene(MissionSpec spec, IReadOnlyList<SoldierSpec>? 
 
         DrawBleedOutCounters(canvas, ui);
         DrawPodBanner(canvas, ui);
+        DialogueView.Draw(_dialogue, Ctx.Assets, canvas, ui, _time);
         if (_confirmAbort)
             DrawAbortDialog(ui);
         else if (_confirmEnd)
@@ -929,7 +1007,7 @@ public sealed class SkirmishScene(MissionSpec spec, IReadOnlyList<SoldierSpec>? 
             Boss = ActiveBoss(),
             Objective = HudModel.ObjectiveText(_state, Ctx.Data, _engine.Objective, IsVisible),
             ObjectiveUrgent = _engine.Objective.IsUrgent(_state),
-            MissionName = $"Skirmish: {spec.Type}",
+            MissionName = spec.StoryId is { } story ? StoryName(story) : $"Skirmish: {spec.Type}",
             EndTurnBlocked = _engine.Validate(new EndTurnCommand()) is { IsValid: false } end
                 ? end.Reason
                 : null,
@@ -949,6 +1027,15 @@ public sealed class SkirmishScene(MissionSpec spec, IReadOnlyList<SoldierSpec>? 
             Time = _time,
         };
     }
+
+    private string StoryName(string story) =>
+        story switch
+        {
+            "quiet_night" => "Quiet Night",
+            "relay_hunt" => "Relay Hunt",
+            "hard_shutdown" => "Hard Shutdown",
+            _ => story,
+        };
 
     // The first living boss the squad sees or that has been woken; its HP is the playback's.
     private HudBoss? ActiveBoss()

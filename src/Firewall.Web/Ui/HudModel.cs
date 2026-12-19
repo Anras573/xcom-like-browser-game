@@ -255,7 +255,7 @@ public static class HudModel
         Func<TacticalUnit, bool> isVisible
     )
     {
-        if (objective is RescueObjective or SabotageObjective)
+        if (objective is RescueObjective or SabotageObjective or StoryObjective)
             return objective.Describe(state);
         if (objective is not PurgeObjective)
             return objective.Description;

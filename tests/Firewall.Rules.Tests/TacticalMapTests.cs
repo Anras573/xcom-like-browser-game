@@ -208,8 +208,8 @@ public class TacticalMapTests
     public void ShippedMapsParseAndAreListed()
     {
         var onDisk = Directory
-            .GetFiles(Path.Combine(DataDir, "maps"), "*.json")
-            .Select(f => "maps/" + Path.GetFileName(f))
+            .GetFiles(Path.Combine(DataDir, "maps"), "*.json", SearchOption.AllDirectories)
+            .Select(f => Path.GetRelativePath(DataDir, f).Replace('\\', '/'))
             .Order();
         Assert.Equal(onDisk, GameDataFiles.Maps.Order());
 

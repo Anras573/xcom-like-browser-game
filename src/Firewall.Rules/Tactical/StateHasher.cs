@@ -55,6 +55,8 @@ internal static class StateHasher
             Add(ref h, pod.Spawn.X);
             Add(ref h, pod.Spawn.Y);
             Add(ref h, pod.Active);
+            Add(ref h, pod.ScriptId ?? "");
+            Add(ref h, pod.Patrols);
             Add(ref h, pod.PatrolTarget.X);
             Add(ref h, pod.PatrolTarget.Y);
             Add(ref h, pod.Members.Count);
@@ -138,8 +140,53 @@ internal static class StateHasher
             Add(ref h, u.HasSummoned);
             Add(ref h, u.ImmuneToStun);
             Add(ref h, u.Carrying?.Id.Value ?? -1);
+            Add(ref h, u.CannotDie);
+            Add(ref h, u.SummonEveryTurns);
         }
+        if (state.Story is { } story)
+            HashStory(ref h, story);
         return h;
+    }
+
+    private static void HashStory(ref ulong h, StoryState story)
+    {
+        Add(ref h, story.Started);
+        foreach (var i in story.Fired.Order())
+            Add(ref h, i);
+        foreach (var o in story.Objectives)
+        {
+            Add(ref h, o.Id);
+            Add(ref h, o.Text);
+            Add(ref h, o.Done);
+        }
+        Add(ref h, story.CurrentId ?? "");
+        Add(ref h, story.MoveRestriction?.Count ?? -1);
+        foreach (var t in story.MoveRestriction ?? [])
+        {
+            Add(ref h, t.X);
+            Add(ref h, t.Y);
+        }
+        foreach (var a in story.LockedAbilities.Order(StringComparer.Ordinal))
+            Add(ref h, a);
+        foreach (var t in story.Highlights)
+        {
+            Add(ref h, t.X);
+            Add(ref h, t.Y);
+        }
+        foreach (var (id, pod) in story.Pods.OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            Add(ref h, id);
+            Add(ref h, pod.Value);
+        }
+        Add(ref h, story.Uplink.Started);
+        Add(ref h, story.Uplink.Complete);
+        Add(ref h, story.Uplink.TurnsLeft);
+        Add(ref h, story.Uplink.Paused);
+        Add(ref h, story.RelayTile?.X ?? -1);
+        Add(ref h, story.RelayTile?.Y ?? -1);
+        Add(ref h, story.CoreRecovered);
+        foreach (var flag in story.Flags)
+            Add(ref h, flag);
     }
 
     private static void Add(ref ulong h, ulong value)

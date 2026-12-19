@@ -40,6 +40,9 @@ public sealed class TacticalState(TacticalMap map, IRandom rng, string missionId
     public IMissionObjective? Rule { get; set; }
     public int TurnNumber { get; set; } = 1;
 
+    /// <summary>The script of a story mission (#34); null in every other mission.</summary>
+    public StoryState? Story { get; set; }
+
     /// <summary>The campaign's Convergence: summoned enemies use the elite tier it unlocks (§5.6).</summary>
     public int Convergence { get; set; }
     public TacticalPhase Phase { get; set; } = TacticalPhase.Player;

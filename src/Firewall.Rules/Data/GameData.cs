@@ -78,7 +78,17 @@ public static class GameDataFiles
     ];
 
     /// <summary>Map files under <c>data/maps/</c>, as paths relative to <c>data/</c>.</summary>
-    public static IReadOnlyList<string> Maps { get; } = ["maps/test-yard.json"];
+    public static IReadOnlyList<string> Maps { get; } =
+    [
+        "maps/test-yard.json",
+        "maps/story/quiet-night.json",
+        "maps/story/relay-hunt.json",
+        "maps/story/hard-shutdown.json",
+    ];
+
+    /// <summary>Story scripts under <c>data/story/</c>, as paths relative to <c>data/</c>.</summary>
+    public static IReadOnlyList<string> Stories { get; } =
+    ["story/quiet_night.json", "story/relay_hunt.json", "story/hard_shutdown.json"];
 
     /// <summary>Procedural map blocks under <c>data/blocks/&lt;biome&gt;/</c>, as paths relative to <c>data/</c>.</summary>
     public static IReadOnlyList<string> Blocks { get; } =
@@ -229,6 +239,11 @@ public sealed class GameData
                 ?? throw new InvalidDataException("map file is empty"),
             Tiles
         );
+
+    /// <summary>Parses a story script (see <see cref="GameDataFiles.Stories"/>).</summary>
+    public static Tactical.StoryScript LoadStory(string json) =>
+        JsonSerializer.Deserialize(json, RulesJsonContext.Default.StoryScript)
+        ?? throw new InvalidDataException("story file is empty");
 
     /// <summary>
     /// Parses every data file. <paramref name="readFile"/> maps a file name from
