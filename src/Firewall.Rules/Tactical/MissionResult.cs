@@ -67,9 +67,13 @@ public sealed record MissionResult(
     UnitId? Mvp,
     IReadOnlyList<ObjectiveOutcome>? ObjectiveOutcomes = null,
     int CiviliansSaved = 0,
-    int CiviliansLost = 0
+    int CiviliansLost = 0,
+    IReadOnlyList<string>? StoryFlags = null
 )
 {
+    /// <summary>What a story mission reports to the campaign on success, such as <c>relay_core</c>.</summary>
+    public IReadOnlyList<string> Flags { get; } = StoryFlags ?? [];
+
     /// <summary>The primary objective and any bonus, each achieved or not; a lone primary when the mission has no bonus.</summary>
     public IReadOnlyList<ObjectiveOutcome> Objectives { get; } =
         ObjectiveOutcomes
@@ -134,7 +138,8 @@ public sealed record MissionResult(
             mvp,
             objective?.Outcomes(state, outcome),
             Civilians.Saved(state),
-            Civilians.Lost(state)
+            Civilians.Lost(state),
+            outcome == MissionOutcome.Success ? state.Story?.Flags.ToList() : null
         );
     }
 
@@ -146,6 +151,8 @@ public sealed record MissionResult(
         {
             { Evacuated: true } => (survived, true),
             { IsAlive: false } => (SoldierFate.Dead, outcome == MissionOutcome.Success),
+            // Protected soldiers (the tutorial) are carried out even when the mission is lost.
+            { CannotDie: true } => (survived, true),
             _ when outcome == MissionOutcome.Success => (survived, true),
             _ when outcome == MissionOutcome.Failure && u.Statuses.IsDown => (
                 SoldierFate.Dead,

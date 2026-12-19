@@ -4,7 +4,11 @@ using Firewall.Rules.Rng;
 namespace Firewall.Rules.Tactical;
 
 /// <summary>Where <see cref="MissionSetup"/> gets maps from: the block library and the handcrafted maps by id.</summary>
-public sealed record MissionMaps(BlockLibrary Blocks, Func<string, TacticalMap> Load)
+public sealed record MissionMaps(
+    BlockLibrary Blocks,
+    Func<string, TacticalMap> Load,
+    Func<string, StoryScript>? Stories = null
+)
 {
     /// <summary>The handcrafted map used when generation fails and for story missions without their own.</summary>
     public const string FallbackId = "test-yard";
@@ -42,6 +46,8 @@ public static class MissionSetup
         MissionMaps maps
     )
     {
+        if (spec.StoryId is { } storyId)
+            return CreateStory(spec, storyId, squad, data, rng, maps);
         var id = spec.MissionId;
         var podCount = EncounterBuilder.PodCount(id, rng);
         var map = BuildMap(spec, data, rng, maps, podCount, out var civilianSpots);
@@ -75,6 +81,101 @@ public static class MissionSetup
                 PlaceRelay(state, data);
                 break;
         }
+        return state;
+    }
+
+    /// <summary>
+    /// A story mission (#34): the script's map, pods, civilians and relay, the goal it names and the
+    /// script itself in <see cref="TacticalState.Story"/>. On Recruit and Normal a protected squad
+    /// cannot lose a soldier.
+    /// </summary>
+    private static TacticalState CreateStory(
+        MissionSpec spec,
+        string storyId,
+        IReadOnlyList<SoldierSpec>? squad,
+        GameData data,
+        IRandom rng,
+        MissionMaps maps
+    )
+    {
+        var script =
+            maps.Stories?.Invoke(storyId)
+            ?? throw new InvalidOperationException($"No story script '{storyId}' is loaded.");
+        var state = new TacticalState(maps.Load(script.Map), rng, storyId)
+        {
+            Story = new StoryState(script),
+        };
+        foreach (var objective in script.Objectives)
+            state.Story.Objectives.Add(new StoryObjectiveState(objective.Id, objective.Text));
+
+        var names = script.SquadOverride;
+        var specs =
+            squad
+            ?? (
+                names is null
+                    ? null
+                    : names
+                        .Select(n => new SoldierSpec { ItemIds = n.Item is null ? [] : [n.Item] })
+                        .ToList()
+            );
+        var members = specs is null
+            ? DebugSquad.Create(state, data, rng.Fork("squad"))
+            : DebugSquad.Create(state, data, rng.Fork("squad"), specs);
+        for (var i = 0; i < members.Count && names is not null; i++)
+        {
+            var story = names[Math.Min(i, names.Count - 1)];
+            members[i].DisplayName = i < names.Count ? story.Name : $"{story.Name} {i + 1}";
+            if (story.Appearance is { } look)
+                members[i].AppearanceId = look;
+        }
+        var protect = script.ProtectSquad && spec.Difficulty != Difficulty.Veteran;
+        foreach (var soldier in members)
+        {
+            soldier.CannotDie = protect;
+            if (script.Goal == StoryScript.HardShutdown)
+                soldier.Abilities.Add(UplinkAbility.AbilityId);
+        }
+        SquadDeployer.Deploy(state, members);
+
+        foreach (var pod in script.Pods)
+        {
+            var spawned = PodSpawner.SpawnAt(
+                state,
+                data,
+                new PodSpec(pod.Name ?? data.Enemies[pod.Members[0]].Banner ?? pod.Id, pod.Members),
+                new GridPos(pod.At[0], pod.At[1]),
+                pod.Id
+            );
+            spawned.Patrols = pod.Patrol;
+            state.Story.Pods[pod.Id] = spawned.Id;
+            if (!pod.Active)
+                continue;
+            spawned.Active = true;
+            foreach (var member in spawned.Members)
+                state.Unit(member).IsActive = true;
+        }
+
+        for (var i = 0; i < (script.Civilians?.Count ?? 0); i++)
+        {
+            var at = script.Civilians![i];
+            var civilian = Civilians.Create(
+                state,
+                Civilians.Appearances[i % Civilians.Appearances.Count],
+                $"Civilian {i + 1}"
+            );
+            civilian.Position = new GridPos(at[0], at[1]);
+            state.AddUnit(civilian);
+        }
+
+        if (script.Relay is { } relay)
+        {
+            foreach (var unit in PodSpawner.SpawnObjects(state, data, SabotageObjective.RelayId))
+            {
+                unit.Hp = unit.MaxHp = relay.Hp;
+                unit.SummonEveryTurns = relay.SummonEveryTurns;
+            }
+        }
+        state.Rule = new StoryObjective(data, script);
         return state;
     }
 

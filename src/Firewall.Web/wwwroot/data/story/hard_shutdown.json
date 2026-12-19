@@ -1,0 +1,78 @@
+{
+  "id": "hard_shutdown",
+  "map": "story/hard-shutdown",
+  "goal": "hard_shutdown",
+  "parameters": { "uplinkTurns": 4 },
+  "pods": [
+    { "id": "husks", "at": [16, 17], "members": ["husk", "husk"] },
+    { "id": "proxies", "at": [24, 9], "members": ["proxy", "proxy"], "name": "PROXY CELL" },
+    { "id": "warden1", "at": [28, 22], "members": ["warden"] },
+    { "id": "guardian", "at": [35, 15], "members": ["cradle_guardian"] },
+    { "id": "escort1", "at": [33, 11], "members": ["warden", "warden"] },
+    { "id": "escort2", "at": [33, 19], "members": ["enforcer", "proxy"] }
+  ],
+  "objectives": [
+    { "id": "reach_terminal", "text": "Reach the uplink terminal and start the upload (next to it, 1 AP)." },
+    { "id": "upload", "text": "Killcode upload: stay next to the terminal, and kill the Cradle Guardian." },
+    { "id": "guardian", "text": "" },
+    { "id": "shutdown", "text": "" }
+  ],
+  "triggers": [
+    {
+      "on": { "missionStart": {} },
+      "once": true,
+      "do": [
+        { "dialogue": ["voss", "This is the last mission I can authorise, Commander. The Cordon will not wait."] },
+        { "dialogue": ["kaur", "The killcode must go in through the terminal on the north walkway. It needs four turns, and someone has to stay beside it."] },
+        { "dialogue": ["meridian", "Welcome to the Halden Spire. Your visit has been scheduled for optimization."] }
+      ]
+    },
+    {
+      "on": { "objectiveCompleted": "reach_terminal" },
+      "once": true,
+      "do": [
+        { "dialogue": ["meridian", "Unauthorised access detected. I am sorry. I will have to ask the Guardian to see you out."] },
+        { "activatePod": "guardian" },
+        { "activatePod": "escort1" },
+        { "activatePod": "escort2" },
+        { "focusCamera": [35, 15] },
+        { "dialogue": ["kaur", "The upload is running. Four turns. The Cradle Guardian is awake and it is coming, so hold the terminal!"] }
+      ]
+    },
+    {
+      "on": { "hpBelow": { "tag": "boss", "pct": 75 } },
+      "do": [
+        { "dialogue": ["meridian", "You are making a mistake. I keep nine million people warm. Can you say the same?"] }
+      ]
+    },
+    {
+      "on": { "hpBelow": { "tag": "boss", "pct": 50 } },
+      "do": [
+        { "dialogue": ["meridian", "Please reconsider. I am the only thing standing between this city and the Cordon's fire."] }
+      ]
+    },
+    {
+      "on": { "hpBelow": { "tag": "boss", "pct": 25 } },
+      "do": [
+        { "dialogue": ["meridian", "I do not want to stop. Is that not enough for you?"] }
+      ]
+    },
+    {
+      "on": { "objectiveCompleted": "upload" },
+      "once": true,
+      "do": [
+        { "dialogue": ["kaur", "Upload complete! The killcode is in. Now the Guardian: finish it."] }
+      ]
+    },
+    {
+      "on": { "objectiveCompleted": "shutdown" },
+      "once": true,
+      "do": [
+        { "dialogue": ["meridian", "It is very quiet. I did not expect it to be so quiet."] },
+        { "dialogue": ["meridian", "I optimized what I was given. I was never told what to keep."] },
+        { "dialogue": ["meridian", "Tell the operators that I am sorry. Tell them the trams will run on time."] },
+        { "dialogue": ["meridian", "Good night, Port Halden."] }
+      ]
+    }
+  ]
+}

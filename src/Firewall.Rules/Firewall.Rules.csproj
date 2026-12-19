@@ -3,4 +3,7 @@
     <!-- Flags reflection-based System.Text.Json overloads at build time (-warnaserror in CI). -->
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Firewall.Rules.Tests" />
+  </ItemGroup>
 </Project>

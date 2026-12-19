@@ -94,6 +94,7 @@ public sealed class AbilityRegistry
         registry.Register(ArcStunner, new ArcStunnerAbility());
         registry.Register(SuppressionAbility.AbilityId, new SuppressionAbility());
         registry.Register(ProxyOverclock, new OverclockAbility());
+        registry.Register(UplinkAbility.AbilityId, new UplinkAbility());
 
         // The class abilities (#30). The shot abilities are plain shots with their own numbers.
         registry.Register(SoldierPerks.RunAndGun, new RunAndGunAbility());

@@ -38,6 +38,7 @@ public static class DebugScenes
         Register("Map Viewer", () => new MapViewerScene());
         Register("Map Generator", () => new MapGeneratorScene());
         Register("Skirmish", () => new SkirmishMenuScene());
+        Register("Story missions", () => new StoryMenuScene());
         Register("Skirmish: squad builder", () => new SquadBuilderScene());
         foreach (var level in new[] { 1, 3, 5, 7, 9, 10 })
             Register($"Skirmish FL{level}", () => SkirmishScene.TestYard(level));

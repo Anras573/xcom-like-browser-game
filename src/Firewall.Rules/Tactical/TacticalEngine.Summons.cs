@@ -55,7 +55,9 @@ public sealed partial class TacticalEngine
                 !unit.IsAlive
                 || !_data.Enemies.TryGet(unit.DefId, out var def)
                 || def.Summon is not { EveryTurns: > 0 } summon
-                || State.TurnNumber % summon.EveryTurns != 0
+                || State.TurnNumber
+                    % (unit.SummonEveryTurns > 0 ? unit.SummonEveryTurns : summon.EveryTurns)
+                    != 0
             )
                 continue;
             Summon(unit, summon, events);

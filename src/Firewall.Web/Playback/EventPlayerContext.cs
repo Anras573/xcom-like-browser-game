@@ -33,6 +33,9 @@ public sealed class EventPlayerContext
     /// <summary>Told about events that are not drawn but matter to the scene (toasts, mission end, ...).</summary>
     public Action<GameEvent> SceneEvent { get; init; } = _ => { };
 
+    /// <summary>True while a story dialogue line is up; <see cref="DialogueAnimation"/> waits for it.</summary>
+    public Func<bool> IsDialogueOpen { get; init; } = () => false;
+
     /// <summary>The latest shot, so the damage that follows knows it was a crit.</summary>
     public ShotResolved? LastShot { get; set; }
 

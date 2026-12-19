@@ -110,6 +110,12 @@ public sealed class TacticalUnit(UnitId id, Faction faction, string defId, strin
     /// <summary>The unit that summoned this one (Relay Node, Cradle Guardian); counts against the summoner's cap.</summary>
     public UnitId? SummonedBy { get; set; }
 
+    /// <summary>Bleeds out instead of dying, and the bleed-out only stabilizes (the tutorial cannot cost a life).</summary>
+    public bool CannotDie { get; set; }
+
+    /// <summary>Summons every this many turns instead of the enemy definition's cadence (Relay Hunt's relay); 0: the definition's.</summary>
+    public int SummonEveryTurns { get; set; }
+
     /// <summary>The HP-triggered summon (Cradle Guardian) already happened.</summary>
     public bool HasSummoned { get; set; }
 

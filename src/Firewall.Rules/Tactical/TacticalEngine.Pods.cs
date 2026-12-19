@@ -219,7 +219,7 @@ public sealed partial class TacticalEngine
         {
             if (State.Result is not null)
                 return;
-            if (!pod.Active)
+            if (!pod.Active && pod.Patrols)
                 PatrolPod(pod, events);
         }
     }

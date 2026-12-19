@@ -20,8 +20,13 @@
       CopyToOutputDirectory="PreserveNewest"
     />
     <Content
-      Include="..\..\src\Firewall.Web\wwwroot\data\maps\*.json"
-      Link="data\maps\%(Filename)%(Extension)"
+      Include="..\..\src\Firewall.Web\wwwroot\data\maps\**\*.json"
+      Link="data\maps\%(RecursiveDir)%(Filename)%(Extension)"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <Content
+      Include="..\..\src\Firewall.Web\wwwroot\data\story\*.json"
+      Link="data\story\%(Filename)%(Extension)"
       CopyToOutputDirectory="PreserveNewest"
     />
     <Content

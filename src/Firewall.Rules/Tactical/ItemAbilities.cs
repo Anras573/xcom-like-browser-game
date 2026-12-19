@@ -208,6 +208,8 @@ public sealed class ExplosiveAbility : ThrownItemAbility
         ctx.Events.Add(new UnitDamaged(unit.Id, damage, unit.Hp, unit.Armor));
         if (unit.Hp > 0)
             return;
+        if (wasDown && unit.CannotDie)
+            return;
         if (wasDown)
         {
             // Nothing left to bleed: a body in the blast is gone.

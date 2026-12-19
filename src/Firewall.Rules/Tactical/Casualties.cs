@@ -22,12 +22,17 @@ public static class Casualties
     /// </summary>
     public static bool Drop(TacticalUnit unit, IRandom rng, List<GameEvent> events)
     {
-        if (unit.Faction == Faction.Firewall && rng.Roll(BleedOutChance(unit.Rank)))
+        if (unit.Faction == Faction.Firewall)
         {
-            unit.Statuses.BleedingOutTurnsLeft = BleedOutTurns;
-            StandDown(unit, events);
-            events.Add(new UnitBleedingOut(unit.Id, BleedOutTurns));
-            return false;
+            // The roll is made either way, so a protected soldier does not shift the stream.
+            var bleeds = rng.Roll(BleedOutChance(unit.Rank));
+            if (bleeds || unit.CannotDie)
+            {
+                unit.Statuses.BleedingOutTurnsLeft = BleedOutTurns;
+                StandDown(unit, events);
+                events.Add(new UnitBleedingOut(unit.Id, BleedOutTurns));
+                return false;
+            }
         }
         unit.IsAlive = false;
         unit.Reactions.Clear();

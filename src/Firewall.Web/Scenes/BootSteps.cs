@@ -57,6 +57,24 @@ public static class BootSteps
                     }
                     ctx.MapSources = maps;
 
+                    var stories = new List<StorySource>();
+                    foreach (var file in GameDataFiles.Stories)
+                    {
+                        var script = GameData.LoadStory(await http.GetStringAsync($"data/{file}"));
+                        var storyErrors = StoryValidator.Validate(
+                            data,
+                            script,
+                            data.LoadMap(maps.First(m => m.Id == script.Map).Json)
+                        );
+                        if (storyErrors.Count > 0)
+                            throw new InvalidDataException(
+                                $"Story '{script.Id}' is invalid:\n"
+                                    + string.Join('\n', storyErrors)
+                            );
+                        stories.Add(new StorySource(script.Id, script));
+                    }
+                    ctx.StorySources = stories;
+
                     var blockJson = new Dictionary<string, string>();
                     foreach (var file in GameDataFiles.Blocks)
                         blockJson[file] = await http.GetStringAsync($"data/{file}");

@@ -1,0 +1,48 @@
+{
+  "id": "relay_hunt",
+  "map": "story/relay-hunt",
+  "goal": "relay_hunt",
+  "relay": { "hp": 20, "summonEveryTurns": 1, "walkableWhenDestroyed": true },
+  "pods": [
+    { "id": "proxy1", "at": [16, 11], "members": ["proxy", "proxy"], "name": "PROXY CELL" },
+    { "id": "proxy2", "at": [26, 14], "members": ["proxy", "proxy"], "name": "PROXY CELL" },
+    { "id": "warden", "at": [29, 21], "members": ["warden", "husk"] },
+    { "id": "enforcer", "at": [26, 21], "members": ["enforcer"] }
+  ],
+  "objectives": [
+    { "id": "destroy_relay", "text": "Destroy the Relay Node: 20 HP, and a Husk every turn." },
+    { "id": "recover_core", "text": "Recover the Relay Core: step onto the relay's tile." },
+    { "id": "evac", "text": "Evacuate with the Relay Core." }
+  ],
+  "triggers": [
+    {
+      "on": { "missionStart": {} },
+      "once": true,
+      "do": [
+        { "dialogue": ["okafor", "That's the relay: north-east, behind the containers. It will feed Husks into the harbor until you break it."] },
+        { "dialogue": ["kaur", "It is tougher than the ones we have seen. Proxies guard it. Take them apart in pieces, do not rush the compound."] }
+      ]
+    },
+    {
+      "on": { "unitKilled": { "defId": "relay_node" } },
+      "once": true,
+      "do": [
+        { "dialogue": ["kaur", "The relay is down. The Core is still in the housing: walk a soldier onto the wreck and pull it."] }
+      ]
+    },
+    {
+      "on": { "objectiveCompleted": "recover_core" },
+      "once": true,
+      "do": [
+        { "dialogue": ["kaur", "I have the Core. It is still warm. Everybody out, now."] }
+      ]
+    },
+    {
+      "on": { "objectiveCompleted": "evac" },
+      "once": true,
+      "do": [
+        { "dialogue": ["voss", "The Core is in our hands. Convergence just slowed."] }
+      ]
+    }
+  ]
+}
