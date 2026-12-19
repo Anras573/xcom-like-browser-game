@@ -167,9 +167,11 @@ public sealed class MissionResultScene(MissionResult result) : SceneBase
             new Vector2(body.X, y + 30f),
             TextStyles.Body
         );
+        // Below the loot lines, and below the "loot only on success" note when it is shown.
         var extra = MissionResultText.ObjectiveLines(result);
+        var extraY = y + (result.Outcome == MissionOutcome.Success ? 60f : 84f);
         for (var i = 0; i < extra.Count; i++)
-            canvas.Text(extra[i], new Vector2(body.X, y + 60f + 24f * i), TextStyles.Body);
+            canvas.Text(extra[i], new Vector2(body.X, extraY + 24f * i), TextStyles.Body);
         if (result.Outcome != MissionOutcome.Success)
             canvas.Text(
                 "Loot is only recovered when the mission succeeds.",
